@@ -37,7 +37,7 @@ blueprint:
                 target:
                   entity_id: light.bathroom
                 data:
-                  transition: 1
+                  transition: "{{ transition_off_seconds }}"
         default:
           - action: input_boolean.turn_off
             target:
@@ -135,6 +135,22 @@ blueprint:
           max: 3600
           mode: box
           unit_of_measurement: секунд
+    transition_on:
+      name: Плавное включение, секунд
+      description: >-
+        Длительность перехода при автоматическом включении света.
+        Укажите число от 0 до 60; десятичные доли можно вводить через точку или запятую.
+      default: "1.0"
+      selector:
+        text:
+    transition_off:
+      name: Плавное выключение, секунд
+      description: >-
+        Длительность перехода при автоматическом выключении света.
+        Укажите число от 0 до 60; десятичные доли можно вводить через точку или запятую.
+      default: "1.0"
+      selector:
+        text:
 
 mode: restart
 max_exceeded: silent
@@ -152,6 +168,10 @@ variables:
   sensor_logic: !input sensor_logic
   timeout_preset: !input timeout_preset
   custom_timeout: !input custom_timeout
+  transition_on_input: !input transition_on
+  transition_off_input: !input transition_off
+  transition_on_seconds: "{{ ('' ~ transition_on_input) | replace(',', '.') | float(1) | max(0) | min(60) }}"
+  transition_off_seconds: "{{ ('' ~ transition_off_input) | replace(',', '.') | float(1) | max(0) | min(60) }}"
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
 
 action:
@@ -184,7 +204,7 @@ action:
                   - action: light.turn_off
                     target: !input target_lights
                     data:
-                      transition: 1
+                      transition: "{{ transition_off_seconds }}"
           - stop: Ручное выключение обработано — состояние датчиков проверено.
 
   - choose:
@@ -208,7 +228,7 @@ action:
           - action: light.turn_on
             target: !input target_lights
             data:
-              transition: 1
+              transition: "{{ transition_on_seconds }}"
     default:
       - delay:
           seconds: "{{ timeout_seconds }}"
@@ -225,4 +245,4 @@ action:
       - action: light.turn_off
         target: !input target_lights
         data:
-          transition: 1
+          transition: "{{ transition_off_seconds }}"
