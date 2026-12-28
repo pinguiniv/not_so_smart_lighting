@@ -48,9 +48,11 @@ blueprint:
     датчики: если присутствие обнаружено, включает свет; если нет — запускает обычную
     задержку выключения. Автоматические команды света не меняют состояние помощника.
 
-    Дополнительные условия ограничивают выполнение автоматики. В редакторе Home Assistant
-    можно создавать группы И и ИЛИ, добавлять время, положение солнца, состояния сущностей
-    и другие поддерживаемые условия. Если условия не нужны, оставьте раздел пустым.
+    Дополнительные условия проверяются перед автоматическим включением света.
+    Их можно объединять группами И и ИЛИ: например, ограничить включение временем суток
+    или положением солнца. Если условия не нужны, оставьте раздел пустым.
+
+    По окончании задержки выключения можно выбрать: выключить свет или ничего не делать.
 
     Плавный переход за 1 секунду зависит от поддержки параметра transition конкретной лампой
     или интеграцией.
@@ -78,9 +80,9 @@ blueprint:
     additional_conditions:
       name: Дополнительные условия
       description: >-
-        Необязательные условия для работы автоматики. В редакторе можно добавить время,
-        положение солнца, состояния сущностей и другие условия, а также объединять их
-        логикой И/ИЛИ.
+        Необязательные условия для автоматического включения света. Добавляйте время,
+        положение солнца, состояния сущностей и другие условия. Для нескольких условий
+        используйте группы И/ИЛИ в редакторе Home Assistant.
       default: []
       selector:
         condition:
@@ -128,6 +130,17 @@ blueprint:
           max: 3600
           mode: box
           unit_of_measurement: секунд
+    timer_end_action:
+      name: Действие по окончании таймера
+      description: Что делать, если датчики остаются неактивными до конца задержки.
+      default: turn_off
+      selector:
+        select:
+          options:
+            - label: Выключить свет
+              value: turn_off
+            - label: Ничего не делать
+              value: none
     transition_on:
       name: Плавное включение, секунд
       description: >-
@@ -156,13 +169,12 @@ trigger:
     entity_id: !input manual_mode
     id: manual_mode
 
-condition: !input additional_conditions
-
 variables:
   motion_sensors: !input motion_sensors
   sensor_logic: !input sensor_logic
   timeout_preset: !input timeout_preset
   custom_timeout: !input custom_timeout
+  timer_end_action: !input timer_end_action
   transition_on_input: !input transition_on
   transition_off_input: !input transition_off
   transition_on_seconds: "{{ [[ ('' ~ transition_on_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
@@ -195,6 +207,7 @@ action:
                       {% set total = motion_sensors | count %}
                       {{ (sensor_logic == 'or' and active > 0)
                          or (sensor_logic == 'and' and active == total) }}
+                      - condition: !input additional_conditions
                 sequence:
                   - action: light.turn_on
                     target: !input target_lights
@@ -213,10 +226,15 @@ action:
                   {% set total = motion_sensors | count %}
                   {{ (sensor_logic == 'or' and active == 0)
                      or (sensor_logic == 'and' and active < total) }}
-              - action: light.turn_off
-                target: !input target_lights
-                data:
-                  transition: "{{ transition_off_seconds }}"
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ timer_end_action == 'turn_off' }}"
+                    sequence:
+                      - action: light.turn_off
+                        target: !input target_lights
+                        data:
+                          transition: "{{ transition_off_seconds }}"
           - stop: Возврат к автоматическому управлению обработан.
 
   - choose:
@@ -236,6 +254,7 @@ action:
               {% set total = motion_sensors | count %}
               {{ (sensor_logic == 'or' and active > 0)
                  or (sensor_logic == 'and' and active == total) }}
+              - condition: !input additional_conditions
         sequence:
           - action: light.turn_on
             target: !input target_lights
@@ -254,7 +273,12 @@ action:
           {% set total = motion_sensors | count %}
           {{ (sensor_logic == 'or' and active == 0)
              or (sensor_logic == 'and' and active < total) }}
-      - action: light.turn_off
-        target: !input target_lights
-        data:
-          transition: "{{ transition_off_seconds }}"
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ timer_end_action == 'turn_off' }}"
+            sequence:
+              - action: light.turn_off
+                target: !input target_lights
+                data:
+                  transition: "{{ transition_off_seconds }}"
