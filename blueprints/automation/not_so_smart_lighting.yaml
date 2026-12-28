@@ -1,5 +1,6 @@
 blueprint:
   name: Not So Smart Lighting
+  source_url: https://raw.githubusercontent.com/pinguiniv/not_so_smart_lighting/main/blueprints/automation/not_so_smart_lighting.yaml
   description: |-
     Управление светом по одному или нескольким датчикам движения с логикой ИЛИ/И,
     задержкой выключения и ручным режимом через помощник-переключатель.
