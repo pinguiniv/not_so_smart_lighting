@@ -96,7 +96,7 @@ blueprint:
             domain: light
     manual_mode:
       name: Переключатель ручного режима
-      description: "Помощник-переключатель: включён — ручной режим, выключен — автоматический."
+      description: "Включён — ручной режим; выключен — автоматический."
       selector:
         entity:
           filter:
