@@ -181,8 +181,8 @@ variables:
   custom_timeout: !input custom_timeout
   transition_on_input: !input transition_on
   transition_off_input: !input transition_off
-  transition_on_seconds: "{{ ('' ~ transition_on_input) | replace(',', '.') | float(1) | max(0) | min(60) }}"
-  transition_off_seconds: "{{ ('' ~ transition_off_input) | replace(',', '.') | float(1) | max(0) | min(60) }}"
+  transition_on_seconds: "{{ [ ('' ~ transition_on_input) | replace(',', '.') | float(1), 0 ] | max | min(60) }}"
+  transition_off_seconds: "{{ [ ('' ~ transition_off_input) | replace(',', '.') | float(1), 0 ] | max | min(60) }}"
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
 
 action:
