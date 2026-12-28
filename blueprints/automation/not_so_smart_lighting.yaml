@@ -231,6 +231,20 @@ action:
         sequence:
           - stop: Ручной режим включён — управление датчиками приостановлено.
 
+  # Периодическая проверка нужна только для восстановления включённого света.
+  # Если датчики неактивны, не перезапускаем задержку выключения каждые 30 секунд.
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {{ trigger.id == 'state_check'
+                 and not ((sensor_logic == 'or' and (expand(motion_sensors)
+                   | selectattr('state', 'eq', 'on') | list | count) > 0)
+                   or (sensor_logic == 'and' and (expand(motion_sensors)
+                   | selectattr('state', 'eq', 'on') | list | count) == (motion_sensors | count))) }}
+        sequence:
+          - stop: Периодическая проверка — датчики неактивны.
+
   - choose:
       - conditions:
           - condition: template
