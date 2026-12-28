@@ -42,13 +42,6 @@ blueprint:
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.bathroom_manual_light_override
-          - delay:
-              seconds: 1
-          - action: light.turn_off
-            target:
-              entity_id: light.bathroom
-            data:
-              transition: 1
     mode: single
     ```
 
@@ -69,11 +62,11 @@ blueprint:
 
     Если Home Assistant назначил скрипту другой entity_id, укажите его в карточке.
 
-    **Важно:** при ручном выключении помощник сразу возвращается в автоматический режим,
-    затем скрипт ждёт 1 секунду и выключает свет с плавным переходом за 1 секунду.
-    Событие изменения помощника не запускает автоматику движения повторно. Датчики снова
-    смогут включать свет при следующем изменении своего состояния. Для временного запрета
-    автоматики оставьте помощник включённым.
+    **Важно:** при ручном выключении помощник сразу возвращается в автоматический режим.
+    Через 1 секунду blueprint проверяет выбранные датчики: если присутствие обнаружено
+    (с учётом выбранной логики ИЛИ/И), свет остаётся включённым; если присутствия нет —
+    свет плавно выключается. Если датчик продолжает показывать присутствие, свет не гаснет.
+    Для временного запрета автоматики оставьте помощник включённым.
 
     Плавный переход за 1 секунду зависит от поддержки параметра transition конкретной лампой
     или интеграцией.
@@ -162,14 +155,37 @@ variables:
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
 
 action:
-  # Изменение помощника обрабатывается скриптом ручного управления.
-  # Не даём этому событию запускать автоматику движения параллельно.
+  # Ручное выключение: вернуть автоматический режим, подождать секунду
+  # и выключить свет только если датчики не обнаруживают присутствие.
   - choose:
       - conditions:
           - condition: template
             value_template: "{{ trigger.id == 'manual_mode' }}"
         sequence:
-          - stop: Состояние ручного режима изменено — событие обработано скриптом.
+          - choose:
+              - conditions:
+                  - condition: state
+                    entity_id: !input manual_mode
+                    state: "on"
+                sequence:
+                  - stop: Ручной режим включён — управление датчиками приостановлено.
+          - delay:
+              seconds: 1
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: >-
+                      {% set active = expand(motion_sensors)
+                        | selectattr('state', 'eq', 'on') | list | count %}
+                      {% set total = motion_sensors | count %}
+                      {{ (sensor_logic == 'or' and active == 0)
+                         or (sensor_logic == 'and' and active < total) }}
+                sequence:
+                  - action: light.turn_off
+                    target: !input target_lights
+                    data:
+                      transition: 1
+          - stop: Ручное выключение обработано — состояние датчиков проверено.
 
   - choose:
       - conditions:
