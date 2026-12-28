@@ -37,7 +37,7 @@ blueprint:
                 target:
                   entity_id: light.bathroom
                 data:
-                  transition: "{{ transition_off_seconds }}"
+                  transition: 1
         default:
           - action: input_boolean.turn_off
             target:
