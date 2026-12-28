@@ -208,7 +208,7 @@ action:
                       {% set total = motion_sensors | count %}
                       {{ (sensor_logic == 'or' and active > 0)
                          or (sensor_logic == 'and' and active == total) }}
-          - condition: !input additional_conditions
+                  - condition: !input additional_conditions
                 sequence:
                   - action: light.turn_on
                     target: !input target_lights
