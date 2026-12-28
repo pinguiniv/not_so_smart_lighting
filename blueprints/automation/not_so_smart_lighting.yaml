@@ -7,8 +7,8 @@ blueprint:
     ## Подготовка ручного управления
 
     1. Создайте помощник: **Настройки → Устройства и службы → Помощники → Создать помощник → Переключатель**.
-    2. Назовите его, например, **White Couches — ручной режим**. Для примера ниже используется
-       entity_id: `input_boolean.white_couches_manual`. Начальное состояние — выключено.
+    2. Назовите его, например, **Bathroom - manual light override**. Для примера ниже используется
+       entity_id: `input_boolean.bathroom_manual_light_override`. Начальное состояние — выключено.
     3. Чтобы переключатель света на дашборде одновременно менял режим, создайте скрипт
        через **Настройки → Автоматизации и сцены → Скрипты → Создать скрипт → Редактировать в YAML**.
        Код скрипта и готовая карточка Tile приведены ниже.
@@ -17,48 +17,48 @@ blueprint:
     Когда помощник включён, автоматика движения не управляет светом. Когда помощник выключен,
     управление снова передано датчикам. Автоматические команды света не меняют помощник.
 
-    ### Скрипт для light.white_couches
+    ### Скрипт для light.bathroom
 
     Создайте скрипт со следующим YAML:
 
     ```yaml
-    alias: White Couches — ручное переключение
+    alias: Bathroom — ручное переключение
     sequence:
       - choose:
           - conditions:
               - condition: state
-                entity_id: light.white_couches
+                entity_id: light.bathroom
                 state: "off"
             sequence:
               - action: input_boolean.turn_on
                 target:
-                  entity_id: input_boolean.white_couches_manual
+                  entity_id: input_boolean.bathroom_manual_light_override
               - action: light.turn_on
                 target:
-                  entity_id: light.white_couches
+                  entity_id: light.bathroom
         default:
           - action: light.turn_off
             target:
-              entity_id: light.white_couches
+              entity_id: light.bathroom
           - action: input_boolean.turn_off
             target:
-              entity_id: input_boolean.white_couches_manual
+              entity_id: input_boolean.bathroom_manual_light_override
     mode: single
     ```
 
     После сохранения скрипта его entity_id обычно будет
-    `script.white_couches_manual_toggle` (проверьте фактический ID в настройках скрипта).
+    `script.bathroom_manual_toggle` (проверьте фактический ID в настройках скрипта).
 
     Замените YAML вашей Tile-карточки на этот вариант:
 
     ```yaml
     type: tile
-    entity: light.white_couches
+    entity: light.bathroom
     tap_action:
       action: perform-action
       perform_action: script.turn_on
       target:
-        entity_id: script.white_couches_manual_toggle
+        entity_id: script.bathroom_manual_toggle
     ```
 
     Если Home Assistant назначил скрипту другой entity_id, укажите его в карточке.
@@ -107,6 +107,10 @@ blueprint:
       selector:
         select:
           options:
+            - label: 10 секунд
+              value: "10"
+            - label: 30 секунд
+              value: "30"
             - label: 60 секунд
               value: "60"
             - label: 3 минуты
