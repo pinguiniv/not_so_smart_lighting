@@ -4,80 +4,49 @@ blueprint:
     Управление светом по одному или нескольким датчикам движения с логикой ИЛИ/И,
     задержкой выключения и ручным режимом через помощник-переключатель.
 
-    ## Подготовка ручного управления
+    ## Подготовка ручного режима
 
     1. Создайте помощник: **Настройки → Устройства и службы → Вспомогательное → Создать вспомогательный объект → Переключатель**.
-    2. Назовите его, например, **Bathroom - manual light override**. Для примера ниже используется
+    2. Назовите его, например, **Bathroom - manual light override**. Для примера используется
        entity_id: `input_boolean.bathroom_manual_light_override`. Начальное состояние — выключено.
-    3. Создайте отдельный скрипт для ручного переключения:
-       откройте **Настройки → Автоматизации и сцены → Скрипты → Создать скрипт**,
-       откройте меню редактора и выберите **Редактировать в YAML**.
-       Удалите содержимое редактора и вставьте только код из раздела «YAML скрипта» ниже.
-       Сохраните скрипт. Не вставляйте в редактор скрипта код Tile-карточки.
-    4. В настройках этого blueprint выберите созданный помощник в поле «Переключатель ручного режима».
-    5. Если хотите управлять светом с дашборда одной Tile-карточкой, добавьте её отдельно
-       по инструкции в разделе «Tile-карточка на дашборде». Это отдельная карточка, не часть скрипта.
+    3. В настройках этого blueprint выберите созданный помощник в поле «Переключатель ручного режима».
 
-    Когда помощник включён, автоматика движения не управляет светом. Когда помощник выключен,
-    управление снова передано датчикам. Автоматические команды света не меняют помощник.
+    Для управления с дашборда используйте две отдельные Tile-карточки.
 
-    ### YAML скрипта
+    ### Tile-карточка света
 
-    Вставьте этот блок целиком в YAML-редактор скрипта. Это весь код скрипта —
-
-    ```yaml
-    alias: Bathroom — ручное переключение
-    sequence:
-      - choose:
-          - conditions:
-              - condition: state
-                entity_id: light.bathroom
-                state: "off"
-            sequence:
-              - action: input_boolean.turn_on
-                target:
-                  entity_id: input_boolean.bathroom_manual_light_override
-              - action: light.turn_on
-                target:
-                  entity_id: light.bathroom
-                data:
-                  transition: 1
-        default:
-          - action: input_boolean.turn_off
-            target:
-              entity_id: input_boolean.bathroom_manual_light_override
-    mode: single
-    ```
-
-    После сохранения проверьте entity_id скрипта в его настройках.
-    В примере ниже используется `script.bathroom_manual_toggle`.
-    Если Home Assistant назначил другой ID, запомните фактический — он понадобится для карточки.
-
-    ### Tile-карточка на дашборде
-
-    Этот код **не вставляется в YAML скрипта**. Он добавляется как отдельная карточка
-    на дашборд: откройте дашборд → меню **⋮ → Изменить панель** → **Добавить карточку** →
-    выберите **Ручная настройка / Manual** (или редактор YAML карточки) и вставьте туда
-    следующий блок:
+    Эта карточка напрямую включает и выключает лампу. Укажите свою сущность света вместо
+    `light.bathroom`. Переход при ручном включении и выключении — 1 секунда.
 
     ```yaml
     type: tile
     entity: light.bathroom
     tap_action:
       action: perform-action
-      perform_action: script.turn_on
+      perform_action: light.toggle
       target:
-        entity_id: script.bathroom_manual_toggle
+        entity_id: light.bathroom
+      data:
+        transition: 1
     ```
 
-    Если Home Assistant назначил скрипту другой entity_id, замените его в поле
-    `entity_id` внутри Tile-карточки.
+    ### Tile-карточка Manual Override
 
-    **Важно:** при ручном выключении помощник сразу возвращается в автоматический режим.
-    Через 1 секунду blueprint проверяет выбранные датчики: если присутствие обнаружено
-    (с учётом выбранной логики ИЛИ/И), свет остаётся включённым; если присутствия нет —
-    свет плавно выключается. Если датчик продолжает показывать присутствие, свет не гаснет.
-    Для временного запрета автоматики сначала выключите лампы через дашборд, затем включите помощник.
+    Эта карточка включает и выключает помощник. Она не меняет состояние лампы:
+    включённый помощник приостанавливает автоматику, выключенный возвращает автоматическое управление.
+
+    ```yaml
+    type: tile
+    entity: input_boolean.bathroom_manual_light_override
+    ```
+
+    Замените entity_id в обеих карточках на свои сущности. Если в Tile-карточке света
+    используется группа, укажите её сущность и в поле `entity`, и в `target.entity_id`.
+
+    При включении Manual Override автоматика перестаёт управлять светом, но ручное
+    управление лампой остаётся доступным. При выключении Override автоматика проверяет
+    датчики: если присутствие обнаружено, включает свет; если нет — запускает обычную
+    задержку выключения. Автоматические команды света не меняют состояние помощника.
 
     Плавный переход за 1 секунду зависит от поддержки параметра transition конкретной лампой
     или интеграцией.
@@ -186,8 +155,8 @@ variables:
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
 
 action:
-  # Ручное выключение: вернуть автоматический режим, подождать секунду
-  # и выключить свет только если датчики не обнаруживают присутствие.
+  # При изменении Override: при включении остановить автоматику;
+  # при выключении проверить датчики и вернуть обычное управление.
   - choose:
       - conditions:
           - condition: template
@@ -199,7 +168,7 @@ action:
                     entity_id: !input manual_mode
                     state: "on"
                 sequence:
-                  - stop: Ручной режим включён — управление датчиками приостановлено.
+                  - stop: Manual Override включён — управление датчиками приостановлено.
           - delay:
               seconds: 1
           - choose:
@@ -209,14 +178,31 @@ action:
                       {% set active = expand(motion_sensors)
                         | selectattr('state', 'eq', 'on') | list | count %}
                       {% set total = motion_sensors | count %}
-                      {{ (sensor_logic == 'or' and active == 0)
-                         or (sensor_logic == 'and' and active < total) }}
+                      {{ (sensor_logic == 'or' and active > 0)
+                         or (sensor_logic == 'and' and active == total) }}
                 sequence:
-                  - action: light.turn_off
+                  - action: light.turn_on
                     target: !input target_lights
                     data:
-                      transition: "{{ transition_off_seconds }}"
-          - stop: Ручное выключение обработано — состояние датчиков проверено.
+                      transition: "{{ transition_on_seconds }}"
+            default:
+              - delay:
+                  seconds: "{{ timeout_seconds }}"
+              - condition: state
+                entity_id: !input manual_mode
+                state: "off"
+              - condition: template
+                value_template: >-
+                  {% set active = expand(motion_sensors)
+                    | selectattr('state', 'eq', 'on') | list | count %}
+                  {% set total = motion_sensors | count %}
+                  {{ (sensor_logic == 'or' and active == 0)
+                     or (sensor_logic == 'and' and active < total) }}
+              - action: light.turn_off
+                target: !input target_lights
+                data:
+                  transition: "{{ transition_off_seconds }}"
+          - stop: Возврат к автоматическому управлению обработан.
 
   - choose:
       - conditions:
