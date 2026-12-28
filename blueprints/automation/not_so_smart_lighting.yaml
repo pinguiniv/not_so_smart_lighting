@@ -173,6 +173,11 @@ trigger:
   - platform: state
     entity_id: !input manual_mode
     id: manual_mode
+  # Периодически сверяем фактическое состояние датчиков,
+  # даже если датчик уже был on и нового переключения не произошло.
+  - platform: time_pattern
+    seconds: "/30"
+    id: state_check
 
 variables:
   motion_sensors: !input motion_sensors
