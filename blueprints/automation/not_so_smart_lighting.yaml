@@ -209,7 +209,7 @@ action:
                       {{ (sensor_logic == 'or' and active > 0)
                          or (sensor_logic == 'and' and active == total) }}
                   - condition: and
-            conditions: !input additional_conditions
+                    conditions: !input additional_conditions
                 sequence:
                   - action: light.turn_on
                     target: !input target_lights
@@ -257,7 +257,7 @@ action:
               {{ (sensor_logic == 'or' and active > 0)
                  or (sensor_logic == 'and' and active == total) }}
           - condition: and
-                    conditions: !input additional_conditions
+            conditions: !input additional_conditions
         sequence:
           - action: light.turn_on
             target: !input target_lights
