@@ -36,13 +36,19 @@ blueprint:
               - action: light.turn_on
                 target:
                   entity_id: light.bathroom
+                data:
+                  transition: 1
         default:
-          - action: light.turn_off
-            target:
-              entity_id: light.bathroom
           - action: input_boolean.turn_off
             target:
               entity_id: input_boolean.bathroom_manual_light_override
+          - delay:
+              seconds: 1
+          - action: light.turn_off
+            target:
+              entity_id: light.bathroom
+            data:
+              transition: 1
     mode: single
     ```
 
@@ -138,8 +144,10 @@ max_exceeded: silent
 trigger:
   - platform: state
     entity_id: !input motion_sensors
+    id: motion
   - platform: state
     entity_id: !input manual_mode
+    id: manual_mode
 
 variables:
   motion_sensors: !input motion_sensors
@@ -149,6 +157,15 @@ variables:
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
 
 action:
+  # Изменение помощника обрабатывается скриптом ручного управления.
+  # Не даём этому событию запускать автоматику движения параллельно.
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: "{{ trigger.id == 'manual_mode' }}"
+        sequence:
+          - stop: Состояние ручного режима изменено — событие обработано скриптом.
+
   - choose:
       - conditions:
           - condition: state
@@ -169,6 +186,8 @@ action:
         sequence:
           - action: light.turn_on
             target: !input target_lights
+            data:
+              transition: 1
     default:
       - delay:
           seconds: "{{ timeout_seconds }}"
@@ -184,3 +203,5 @@ action:
              or (sensor_logic == 'and' and active < total) }}
       - action: light.turn_off
         target: !input target_lights
+        data:
+          transition: 1
