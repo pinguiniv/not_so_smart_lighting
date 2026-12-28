@@ -1,0 +1,182 @@
+blueprint:
+  name: Not So Smart Lighting
+  description: >-
+    Управление светом по одному или нескольким датчикам движения с логикой ИЛИ/И,
+    задержкой выключения и ручным режимом через input_boolean.
+
+    ## Подготовка ручного управления
+
+    1. Создайте помощник: **Настройки → Устройства и службы → Помощники → Создать помощник → Переключатель**.
+    2. Назовите его, например, **White Couches — ручной режим**. Для примера ниже используется
+       entity_id: `input_boolean.white_couches_manual`. Начальное состояние — выключено.
+    3. Чтобы переключатель света на дашборде одновременно менял режим, создайте скрипт
+       через **Настройки → Автоматизации и сцены → Скрипты → Создать скрипт → Редактировать в YAML**.
+       Код скрипта и готовая карточка Tile приведены ниже.
+    4. В настройках этого blueprint выберите созданный помощник в поле «Переключатель ручного режима».
+
+    Когда помощник включён, автоматика движения не управляет светом. Когда помощник выключен,
+    управление снова передано датчикам. Автоматические команды света не меняют помощник.
+
+    ### Скрипт для light.white_couches
+
+    Создайте скрипт со следующим YAML:
+
+    ```yaml
+    alias: White Couches — ручное переключение
+    sequence:
+      - choose:
+          - conditions:
+              - condition: state
+                entity_id: light.white_couches
+                state: "off"
+            sequence:
+              - action: input_boolean.turn_on
+                target:
+                  entity_id: input_boolean.white_couches_manual
+              - action: light.turn_on
+                target:
+                  entity_id: light.white_couches
+        default:
+          - action: light.turn_off
+            target:
+              entity_id: light.white_couches
+          - action: input_boolean.turn_off
+            target:
+              entity_id: input_boolean.white_couches_manual
+    mode: single
+    ```
+
+    После сохранения скрипта его entity_id обычно будет
+    `script.white_couches_manual_toggle` (проверьте фактический ID в настройках скрипта).
+
+    Замените YAML вашей Tile-карточки на этот вариант:
+
+    ```yaml
+    type: tile
+    entity: light.white_couches
+    tap_action:
+      action: perform-action
+      perform_action: script.turn_on
+      target:
+        entity_id: script.white_couches_manual_toggle
+    ```
+
+    Если Home Assistant назначил скрипту другой entity_id, укажите его в карточке.
+
+    **Важно:** ручное выключение возвращает автоматический режим. Если датчик в этот момент
+    всё ещё активен, автоматика может снова включить свет — это ожидаемое поведение
+    автоматического режима. Для временного запрета автоматики оставьте помощник включённым.
+  domain: automation
+  input:
+    motion_sensors:
+      name: Датчики движения
+      description: Выберите один или несколько бинарных датчиков движения.
+      selector:
+        entity:
+          multiple: true
+          filter:
+            - domain: binary_sensor
+    sensor_logic:
+      name: Логика датчиков
+      description: ИЛИ — достаточно одного активного датчика; И — активны должны быть все.
+      default: or
+      selector:
+        select:
+          options:
+            - label: ИЛИ — любой датчик
+              value: or
+            - label: И — все датчики
+              value: and
+    target_lights:
+      name: Управляемый свет
+      description: Выберите лампы или световую группу.
+      selector:
+        target:
+          entity:
+            domain: light
+    manual_mode:
+      name: Переключатель ручного режима
+      description: input_boolean: включён — ручной режим, выключен — автоматический.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
+    timeout_preset:
+      name: Задержка выключения
+      default: "180"
+      selector:
+        select:
+          options:
+            - label: 60 секунд
+              value: "60"
+            - label: 3 минуты
+              value: "180"
+            - label: 5 минут
+              value: "300"
+            - label: 10 минут
+              value: "600"
+            - label: Свой вариант
+              value: custom
+    custom_timeout:
+      name: Своя задержка, секунд
+      description: Используется только если выше выбрано «Свой вариант».
+      default: 180
+      selector:
+        number:
+          min: 1
+          max: 3600
+          mode: box
+          unit_of_measurement: секунд
+
+mode: restart
+max_exceeded: silent
+
+trigger:
+  - platform: state
+    entity_id: !input motion_sensors
+  - platform: state
+    entity_id: !input manual_mode
+
+variables:
+  motion_sensors: !input motion_sensors
+  sensor_logic: !input sensor_logic
+  timeout_preset: !input timeout_preset
+  custom_timeout: !input custom_timeout
+  timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
+
+action:
+  - choose:
+      - conditions:
+          - condition: state
+            entity_id: !input manual_mode
+            state: "on"
+        sequence:
+          - stop: Ручной режим включён — управление датчиками приостановлено.
+
+  - choose:
+      - conditions:
+          - condition: template
+            value_template: >-
+              {% set active = expand(motion_sensors)
+                | selectattr('state', 'eq', 'on') | list | count %}
+              {% set total = motion_sensors | count %}
+              {{ (sensor_logic == 'or' and active > 0)
+                 or (sensor_logic == 'and' and active == total) }}
+        sequence:
+          - action: light.turn_on
+            target: !input target_lights
+    default:
+      - delay:
+          seconds: "{{ timeout_seconds }}"
+      - condition: state
+        entity_id: !input manual_mode
+        state: "off"
+      - condition: template
+        value_template: >-
+          {% set active = expand(motion_sensors)
+            | selectattr('state', 'eq', 'on') | list | count %}
+          {% set total = motion_sensors | count %}
+          {{ (sensor_logic == 'or' and active == 0)
+             or (sensor_logic == 'and' and active < total) }}
+      - action: light.turn_off
+        target: !input target_lights
