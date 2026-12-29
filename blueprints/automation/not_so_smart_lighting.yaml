@@ -17,7 +17,7 @@ blueprint:
     ### Tile-карточка света
 
     Эта карточка напрямую включает и выключает лампу. Укажите свою сущность света вместо
-    `light.bathroom`. Переход при ручном включении и выключении — 1 секунда.
+    `light.bathroom`. Переход при ручном включении и выключении задаётся настройкой лампы или интеграции.
 
     ```yaml
     type: tile
@@ -27,8 +27,6 @@ blueprint:
       perform_action: light.toggle
       target:
         entity_id: light.bathroom
-      data:
-        # transition не передаётся: используется настройка лампы или интеграции
     ```
 
     ### Tile-карточка Manual Override
