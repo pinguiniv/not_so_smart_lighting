@@ -161,6 +161,14 @@ blueprint:
       default: true
       selector:
         boolean:
+    turn_off_warning:
+      name: Предупреждение перед выключением
+      description: >-
+        Перед выключением свет приглушается до 20% на 3 секунды.
+        При обнаружении движения исходная яркость восстанавливается.
+      default: true
+      selector:
+        boolean:
     transition_on:
       name: Плавное включение, секунд
       description: >-
@@ -197,6 +205,9 @@ variables:
   timer_end_action: !input timer_end_action
   transition_on_enabled: !input transition_on_enabled
   transition_off_enabled: !input transition_off_enabled
+  turn_off_warning: !input turn_off_warning
+  warning_scene_id: "{{ this.entity_id | replace('.', '_') }}_pre_off"
+  warning_scene_entity: "{{ 'scene.' ~ (this.entity_id | replace('.', '_')) ~ '_pre_off' }}"
   transition_on_input: !input transition_on
   transition_off_input: !input transition_off
   transition_on_seconds: "{{ [[ ('' ~ transition_on_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
@@ -238,6 +249,14 @@ action:
                       {% set entities = target_lights.get('entity_id', []) %}
                       {{ (entities | count == 0)
                          or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
+                  - choose:
+                      - conditions:
+                          - condition: template
+                            value_template: "{{ states(warning_scene_entity) not in ['unknown', 'unavailable'] }}"
+                        sequence:
+                          - action: scene.turn_on
+                            target:
+                              entity_id: "{{ warning_scene_entity }}"
                   - action: light.turn_on
                     target: !input target_lights
                     data: >-
@@ -260,6 +279,29 @@ action:
                       - condition: template
                         value_template: "{{ timer_end_action == 'turn_off' }}"
                     sequence:
+                      - choose:
+                          - conditions:
+                              - condition: template
+                                value_template: "{{ turn_off_warning }}"
+                            sequence:
+                              - action: scene.create
+                                data: >-
+                                  {{ {'scene_id': warning_scene_id,
+                                      'snapshot_entities': target_lights.get('entity_id', [])} }}
+                              - action: light.turn_on
+                                target: !input target_lights
+                                data:
+                                  brightness_pct: 20
+                                  transition: 0.5
+                              - delay:
+                                  seconds: 3
+                      - condition: template
+                        value_template: >-
+                          {% set active = expand(motion_sensors)
+                            | selectattr('state', 'eq', 'on') | list | count %}
+                          {% set total = motion_sensors | count %}
+                          {{ (sensor_logic == 'or' and active == 0)
+                             or (sensor_logic == 'and' and active < total) }}
                       - action: light.turn_off
                         target: !input target_lights
                         data: >-
@@ -291,6 +333,14 @@ action:
               {% set entities = target_lights.get('entity_id', []) %}
               {{ (entities | count == 0)
                  or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
+          - choose:
+              - conditions:
+                  - condition: template
+                    value_template: "{{ states(warning_scene_entity) not in ['unknown', 'unavailable'] }}"
+                sequence:
+                  - action: scene.turn_on
+                    target:
+                      entity_id: "{{ warning_scene_entity }}"
           - action: light.turn_on
             target: !input target_lights
             data: >-
@@ -313,6 +363,29 @@ action:
               - condition: template
                 value_template: "{{ timer_end_action == 'turn_off' }}"
             sequence:
+              - choose:
+                  - conditions:
+                      - condition: template
+                        value_template: "{{ turn_off_warning }}"
+                    sequence:
+                      - action: scene.create
+                        data: >-
+                          {{ {'scene_id': warning_scene_id,
+                              'snapshot_entities': target_lights.get('entity_id', [])} }}
+                      - action: light.turn_on
+                        target: !input target_lights
+                        data:
+                          brightness_pct: 20
+                          transition: 0.5
+                      - delay:
+                          seconds: 3
+              - condition: template
+                value_template: >-
+                  {% set active = expand(motion_sensors)
+                    | selectattr('state', 'eq', 'on') | list | count %}
+                  {% set total = motion_sensors | count %}
+                  {{ (sensor_logic == 'or' and active == 0)
+                     or (sensor_logic == 'and' and active < total) }}
               - action: light.turn_off
                 target: !input target_lights
                 data: >-
