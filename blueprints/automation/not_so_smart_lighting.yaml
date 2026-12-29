@@ -306,6 +306,23 @@ action:
                         target: !input target_lights
                         data: >-
                           {{ {'transition': transition_off_seconds} if transition_off_enabled else {} }}
+                      # Защита от гонки: после завершения выключения повторно проверить занятость.
+                      - delay:
+                          seconds: 1
+                      - condition: state
+                        entity_id: !input manual_mode
+                        state: "off"
+                      - condition: template
+                        value_template: >-
+                          {% set active = expand(motion_sensors)
+                            | selectattr('state', 'eq', 'on') | list | count %}
+                          {% set total = motion_sensors | count %}
+                          {{ (sensor_logic == 'or' and active > 0)
+                             or (sensor_logic == 'and' and active == total) }}
+                      - action: light.turn_on
+                        target: !input target_lights
+                        data: >-
+                          {{ {'transition': transition_on_seconds} if transition_on_enabled else {} }}
           - stop: Возврат к автоматическому управлению обработан.
 
   - choose:
@@ -390,3 +407,20 @@ action:
                 target: !input target_lights
                 data: >-
                   {{ {'transition': transition_off_seconds} if transition_off_enabled else {} }}
+              # Защита от гонки: после завершения выключения повторно проверить занятость.
+              - delay:
+                  seconds: 1
+              - condition: state
+                entity_id: !input manual_mode
+                state: "off"
+              - condition: template
+                value_template: >-
+                  {% set active = expand(motion_sensors)
+                    | selectattr('state', 'eq', 'on') | list | count %}
+                  {% set total = motion_sensors | count %}
+                  {{ (sensor_logic == 'or' and active > 0)
+                     or (sensor_logic == 'and' and active == total) }}
+              - action: light.turn_on
+                target: !input target_lights
+                data: >-
+                  {{ {'transition': transition_on_seconds} if transition_on_enabled else {} }}
