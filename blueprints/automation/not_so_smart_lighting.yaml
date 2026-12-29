@@ -245,10 +245,6 @@ action:
                     conditions: !input additional_conditions
                 sequence:
                   - condition: template
-                    value_template: >-
-                      {% set entities = target_lights.get('entity_id', []) %}
-                      {{ (entities | count == 0)
-                         or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
                   - choose:
                       - conditions:
                           - condition: template
@@ -257,6 +253,10 @@ action:
                           - action: scene.turn_on
                             target:
                               entity_id: "{{ warning_scene_entity }}"
+                    value_template: >-
+                      {% set entities = target_lights.get('entity_id', []) %}
+                      {{ (entities | count == 0)
+                         or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
                   - action: light.turn_on
                     target: !input target_lights
                     data: >-
@@ -329,10 +329,6 @@ action:
             conditions: !input additional_conditions
         sequence:
           - condition: template
-            value_template: >-
-              {% set entities = target_lights.get('entity_id', []) %}
-              {{ (entities | count == 0)
-                 or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
           - choose:
               - conditions:
                   - condition: template
@@ -341,6 +337,10 @@ action:
                   - action: scene.turn_on
                     target:
                       entity_id: "{{ warning_scene_entity }}"
+            value_template: >-
+              {% set entities = target_lights.get('entity_id', []) %}
+              {{ (entities | count == 0)
+                 or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
           - action: light.turn_on
             target: !input target_lights
             data: >-
