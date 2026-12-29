@@ -181,6 +181,7 @@ variables:
   transition_on_seconds: "{{ [[ ('' ~ transition_on_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
   transition_off_seconds: "{{ [[ ('' ~ transition_off_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
+  target_lights: !input target_lights
 
 action:
   # При изменении Override: при включении остановить автоматику;
@@ -211,6 +212,11 @@ action:
                   - condition: and
                     conditions: !input additional_conditions
                 sequence:
+                  - condition: template
+                    value_template: >-
+                      {% set entities = target_lights.get('entity_id', []) %}
+                      {{ (entities | count == 0)
+                         or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
                   - action: light.turn_on
                     target: !input target_lights
                     data:
@@ -259,6 +265,11 @@ action:
           - condition: and
             conditions: !input additional_conditions
         sequence:
+          - condition: template
+            value_template: >-
+              {% set entities = target_lights.get('entity_id', []) %}
+              {{ (entities | count == 0)
+                 or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
           - action: light.turn_on
             target: !input target_lights
             data:
