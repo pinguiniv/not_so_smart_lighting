@@ -28,7 +28,7 @@ blueprint:
       target:
         entity_id: light.bathroom
       data:
-        transition: 1
+        # transition не передаётся: используется настройка лампы или интеграции
     ```
 
     ### Tile-карточка Manual Override
@@ -55,8 +55,13 @@ blueprint:
 
     По окончании задержки выключения можно выбрать: выключить свет или ничего не делать.
 
-    Плавный переход за 1 секунду зависит от поддержки параметра transition конкретной лампой
-    или интеграцией.
+    В параметрах автоматизации можно независимо отключить передачу transition при включении
+    и выключении. Если параметр отключён, Blueprint не передаёт transition, и лампа или
+    интеграция использует собственное значение по умолчанию. Это позволяет настроить
+    Transition непосредственно в Zigbee2MQTT.
+
+    В Tile-карточке выше transition также не передаётся: ручное управление использует
+    настройку лампы или интеграции.
   domain: automation
   input:
     motion_sensors:
@@ -142,6 +147,22 @@ blueprint:
               value: turn_off
             - label: Ничего не делать
               value: none
+    transition_on_enabled:
+      name: Использовать плавное включение
+      description: >-
+        Включено — Blueprint передаёт собственное время перехода. Выключено —
+        параметр transition не передаётся, используется значение лампы или интеграции.
+      default: true
+      selector:
+        boolean:
+    transition_off_enabled:
+      name: Использовать плавное выключение
+      description: >-
+        Включено — Blueprint передаёт собственное время перехода. Выключено —
+        параметр transition не передаётся, используется значение лампы или интеграции.
+      default: true
+      selector:
+        boolean:
     transition_on:
       name: Плавное включение, секунд
       description: >-
@@ -176,6 +197,8 @@ variables:
   timeout_preset: !input timeout_preset
   custom_timeout: !input custom_timeout
   timer_end_action: !input timer_end_action
+  transition_on_enabled: !input transition_on_enabled
+  transition_off_enabled: !input transition_off_enabled
   transition_on_input: !input transition_on
   transition_off_input: !input transition_off
   transition_on_seconds: "{{ [[ ('' ~ transition_on_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
@@ -219,8 +242,8 @@ action:
                          or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
                   - action: light.turn_on
                     target: !input target_lights
-                    data:
-                      transition: "{{ transition_on_seconds }}"
+                    data: >-
+                      {{ {'transition': transition_on_seconds} if transition_on_enabled else {} }}
             default:
               - delay:
                   seconds: "{{ timeout_seconds }}"
@@ -241,8 +264,8 @@ action:
                     sequence:
                       - action: light.turn_off
                         target: !input target_lights
-                        data:
-                          transition: "{{ transition_off_seconds }}"
+                        data: >-
+                          {{ {'transition': transition_off_seconds} if transition_off_enabled else {} }}
           - stop: Возврат к автоматическому управлению обработан.
 
   - choose:
@@ -272,8 +295,8 @@ action:
                  or (expand(entities) | selectattr('state', 'eq', 'off') | list | count > 0) }}
           - action: light.turn_on
             target: !input target_lights
-            data:
-              transition: "{{ transition_on_seconds }}"
+            data: >-
+              {{ {'transition': transition_on_seconds} if transition_on_enabled else {} }}
     default:
       - delay:
           seconds: "{{ timeout_seconds }}"
@@ -294,5 +317,5 @@ action:
             sequence:
               - action: light.turn_off
                 target: !input target_lights
-                data:
-                  transition: "{{ transition_off_seconds }}"
+                data: >-
+                  {{ {'transition': transition_off_seconds} if transition_off_enabled else {} }}
