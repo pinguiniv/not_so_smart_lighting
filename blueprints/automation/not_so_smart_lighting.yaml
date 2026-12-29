@@ -244,7 +244,6 @@ action:
                   - condition: and
                     conditions: !input additional_conditions
                 sequence:
-                  - condition: template
                   - choose:
                       - conditions:
                           - condition: template
@@ -253,6 +252,7 @@ action:
                           - action: scene.turn_on
                             target:
                               entity_id: "{{ warning_scene_entity }}"
+                  - condition: template
                     value_template: >-
                       {% set entities = target_lights.get('entity_id', []) %}
                       {{ (entities | count == 0)
@@ -328,7 +328,6 @@ action:
           - condition: and
             conditions: !input additional_conditions
         sequence:
-          - condition: template
           - choose:
               - conditions:
                   - condition: template
@@ -337,6 +336,7 @@ action:
                   - action: scene.turn_on
                     target:
                       entity_id: "{{ warning_scene_entity }}"
+          - condition: template
             value_template: >-
               {% set entities = target_lights.get('entity_id', []) %}
               {{ (entities | count == 0)
