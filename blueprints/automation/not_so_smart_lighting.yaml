@@ -164,8 +164,9 @@ blueprint:
     turn_off_warning:
       name: Предупреждение перед выключением
       description: >-
-        Перед выключением свет приглушается до 20% на 3 секунды.
-        При обнаружении движения исходная яркость восстанавливается.
+        На время предупреждения яркость плавно приводится к 20%: если исходная яркость
+        ниже 20% — увеличивается, если выше 20% — уменьшается. Если во время предупреждения
+        снова обнаружено движение, восстанавливаются исходная яркость и цветовые настройки.
       default: true
       selector:
         boolean:
@@ -252,6 +253,8 @@ action:
                           - action: scene.turn_on
                             target:
                               entity_id: "{{ warning_scene_entity }}"
+                            data:
+                              transition: 0.3
                   - condition: template
                     value_template: >-
                       {% set entities = target_lights.get('entity_id', []) %}
@@ -295,6 +298,23 @@ action:
                                   transition: 0.5
                               - delay:
                                   seconds: 3
+                              # Если движение вернулось во время предупреждения,
+                              # восстановить сохранённые настройки до проверки выключения.
+                              - choose:
+                                  - conditions:
+                                      - condition: template
+                                        value_template: >-
+                                          {% set active = expand(motion_sensors)
+                                            | selectattr('state', 'eq', 'on') | list | count %}
+                                          {% set total = motion_sensors | count %}
+                                          {{ (sensor_logic == 'or' and active > 0)
+                                             or (sensor_logic == 'and' and active == total) }}
+                                    sequence:
+                                      - action: scene.turn_on
+                                        target:
+                                          entity_id: "{{ warning_scene_entity }}"
+                                        data:
+                                          transition: 0.3
                       - condition: template
                         value_template: >-
                           {% set active = expand(motion_sensors)
@@ -353,6 +373,8 @@ action:
                   - action: scene.turn_on
                     target:
                       entity_id: "{{ warning_scene_entity }}"
+                    data:
+                      transition: 0.3
           - condition: template
             value_template: >-
               {% set entities = target_lights.get('entity_id', []) %}
@@ -396,6 +418,23 @@ action:
                           transition: 0.5
                       - delay:
                           seconds: 3
+                      # Если движение вернулось во время предупреждения,
+                      # восстановить сохранённые настройки до проверки выключения.
+                      - choose:
+                          - conditions:
+                              - condition: template
+                                value_template: >-
+                                  {% set active = expand(motion_sensors)
+                                    | selectattr('state', 'eq', 'on') | list | count %}
+                                  {% set total = motion_sensors | count %}
+                                  {{ (sensor_logic == 'or' and active > 0)
+                                     or (sensor_logic == 'and' and active == total) }}
+                            sequence:
+                              - action: scene.turn_on
+                                target:
+                                  entity_id: "{{ warning_scene_entity }}"
+                                data:
+                                  transition: 0.3
               - condition: template
                 value_template: >-
                   {% set active = expand(motion_sensors)
