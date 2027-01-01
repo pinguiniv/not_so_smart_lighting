@@ -306,7 +306,7 @@ action:
                                   entity_id: "{{ warning_scene_entity }}"
                                 data:
                                   transition: 0.3
-                              - delay: "00:00:01.5"
+                              - delay: "00:00:02"
                       - condition: template
                         value_template: >-
                           {% set active = expand(motion_sensors)
@@ -418,7 +418,7 @@ action:
                           entity_id: "{{ warning_scene_entity }}"
                         data:
                           transition: 0.3
-                      - delay: "00:00:01.5"
+                      - delay: "00:00:02"
               - condition: template
                 value_template: >-
                   {% set active = expand(motion_sensors)
