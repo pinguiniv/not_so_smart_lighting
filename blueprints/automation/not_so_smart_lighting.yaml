@@ -298,23 +298,14 @@ action:
                                   transition: 0.5
                               - delay:
                                   seconds: 3
-                              # Если движение вернулось во время предупреждения,
-                              # восстановить сохранённые настройки до проверки выключения.
-                              - choose:
-                                  - conditions:
-                                      - condition: template
-                                        value_template: >-
-                                          {% set active = expand(motion_sensors)
-                                            | selectattr('state', 'eq', 'on') | list | count %}
-                                          {% set total = motion_sensors | count %}
-                                          {{ (sensor_logic == 'or' and active > 0)
-                                             or (sensor_logic == 'and' and active == total) }}
-                                    sequence:
-                                      - action: scene.turn_on
-                                        target:
-                                          entity_id: "{{ warning_scene_entity }}"
-                                        data:
-                                          transition: 0.3
+                              # Всегда вернуть исходные настройки после предупреждения:
+                              # это нужно и перед выключением, чтобы следующее включение
+                              # не унаследовало временные 20%.
+                              - action: scene.turn_on
+                                target:
+                                  entity_id: "{{ warning_scene_entity }}"
+                                data:
+                                  transition: 0.3
                       - condition: template
                         value_template: >-
                           {% set active = expand(motion_sensors)
@@ -418,23 +409,14 @@ action:
                           transition: 0.5
                       - delay:
                           seconds: 3
-                      # Если движение вернулось во время предупреждения,
-                      # восстановить сохранённые настройки до проверки выключения.
-                      - choose:
-                          - conditions:
-                              - condition: template
-                                value_template: >-
-                                  {% set active = expand(motion_sensors)
-                                    | selectattr('state', 'eq', 'on') | list | count %}
-                                  {% set total = motion_sensors | count %}
-                                  {{ (sensor_logic == 'or' and active > 0)
-                                     or (sensor_logic == 'and' and active == total) }}
-                            sequence:
-                              - action: scene.turn_on
-                                target:
-                                  entity_id: "{{ warning_scene_entity }}"
-                                data:
-                                  transition: 0.3
+                      # Всегда вернуть исходные настройки после предупреждения:
+                      # это нужно и перед выключением, чтобы следующее включение
+                      # не унаследовало временные 20%.
+                      - action: scene.turn_on
+                        target:
+                          entity_id: "{{ warning_scene_entity }}"
+                        data:
+                          transition: 0.3
               - condition: template
                 value_template: >-
                   {% set active = expand(motion_sensors)
