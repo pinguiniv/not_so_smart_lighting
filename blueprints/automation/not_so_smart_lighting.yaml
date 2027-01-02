@@ -288,9 +288,9 @@ action:
                                 value_template: "{{ turn_off_warning }}"
                             sequence:
                               - action: scene.create
-                                data: >-
-                                  {{ {'scene_id': warning_scene_id,
-                                      'snapshot_entities': target_lights.get('entity_id', [])} }}
+                                data:
+                                  scene_id: "{{ warning_scene_id }}"
+                                  snapshot_entities: "{{ target_lights.get('entity_id', []) }}"
                               - action: light.turn_on
                                 target: !input target_lights
                                 data:
@@ -400,9 +400,9 @@ action:
                         value_template: "{{ turn_off_warning }}"
                     sequence:
                       - action: scene.create
-                        data: >-
-                          {{ {'scene_id': warning_scene_id,
-                              'snapshot_entities': target_lights.get('entity_id', [])} }}
+                        data:
+                          scene_id: "{{ warning_scene_id }}"
+                          snapshot_entities: "{{ target_lights.get('entity_id', []) }}"
                       - action: light.turn_on
                         target: !input target_lights
                         data:
