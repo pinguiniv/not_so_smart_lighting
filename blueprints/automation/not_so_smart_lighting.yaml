@@ -104,6 +104,13 @@ blueprint:
         entity:
           filter:
             - domain: input_boolean
+    warning_active:
+      name: Переключатель состояния предупреждения
+      description: Отдельный input_boolean для отметки активного предупреждения перед выключением.
+      selector:
+        entity:
+          filter:
+            - domain: input_boolean
     timeout_preset:
       name: Задержка выключения
       default: "180"
@@ -217,6 +224,26 @@ variables:
   target_lights: !input target_lights
 
 action:
+  # Восстановить сцену только если новый триггер прервал активное предупреждение.
+  - if:
+      - condition: state
+        entity_id: !input warning_active
+        state: "on"
+    then:
+      - choose:
+          - conditions:
+              - condition: template
+                value_template: "{{ states(warning_scene_entity) not in ['unknown', 'unavailable'] }}"
+            sequence:
+              - action: scene.turn_on
+                target:
+                  entity_id: "{{ warning_scene_entity }}"
+                data:
+                  transition: 0.3
+      - action: input_boolean.turn_off
+        target:
+          entity_id: !input warning_active
+
   # При изменении Override: при включении остановить автоматику;
   # при выключении проверить датчики и вернуть обычное управление.
   - choose:
@@ -245,16 +272,6 @@ action:
                   - condition: and
                     conditions: !input additional_conditions
                 sequence:
-                  - choose:
-                      - conditions:
-                          - condition: template
-                            value_template: "{{ states(warning_scene_entity) not in ['unknown', 'unavailable'] }}"
-                        sequence:
-                          - action: scene.turn_on
-                            target:
-                              entity_id: "{{ warning_scene_entity }}"
-                            data:
-                              transition: 0.3
                   - condition: template
                     value_template: >-
                       {% set entities = target_lights.get('entity_id', []) %}
@@ -287,6 +304,9 @@ action:
                               - condition: template
                                 value_template: "{{ turn_off_warning }}"
                             sequence:
+                              - action: input_boolean.turn_on
+                                target:
+                                  entity_id: !input warning_active
                               - action: scene.create
                                 data:
                                   scene_id: "{{ warning_scene_id }}"
@@ -306,6 +326,9 @@ action:
                                   entity_id: "{{ warning_scene_entity }}"
                                 data:
                                   transition: 0.3
+                              - action: input_boolean.turn_off
+                                target:
+                                  entity_id: !input warning_active
                               - delay: "00:00:02"
                       - condition: template
                         value_template: >-
@@ -357,16 +380,6 @@ action:
           - condition: and
             conditions: !input additional_conditions
         sequence:
-          - choose:
-              - conditions:
-                  - condition: template
-                    value_template: "{{ states(warning_scene_entity) not in ['unknown', 'unavailable'] }}"
-                sequence:
-                  - action: scene.turn_on
-                    target:
-                      entity_id: "{{ warning_scene_entity }}"
-                    data:
-                      transition: 0.3
           - condition: template
             value_template: >-
               {% set entities = target_lights.get('entity_id', []) %}
@@ -399,6 +412,9 @@ action:
                       - condition: template
                         value_template: "{{ turn_off_warning }}"
                     sequence:
+                      - action: input_boolean.turn_on
+                        target:
+                          entity_id: !input warning_active
                       - action: scene.create
                         data:
                           scene_id: "{{ warning_scene_id }}"
@@ -418,6 +434,9 @@ action:
                           entity_id: "{{ warning_scene_entity }}"
                         data:
                           transition: 0.3
+                      - action: input_boolean.turn_off
+                        target:
+                          entity_id: !input warning_active
                       - delay: "00:00:02"
               - condition: template
                 value_template: >-
