@@ -290,7 +290,7 @@ action:
                               - action: scene.create
                                 data:
                                   scene_id: "{{ warning_scene_id }}"
-                                  snapshot_entities: "{{ target_lights.get('entity_id', []) }}"
+                                  snapshot_entities: "{{ [target_lights.get('entity_id')] if target_lights.get('entity_id') is string else target_lights.get('entity_id', []) }}"
                               - action: light.turn_on
                                 target: !input target_lights
                                 data:
@@ -402,7 +402,7 @@ action:
                       - action: scene.create
                         data:
                           scene_id: "{{ warning_scene_id }}"
-                          snapshot_entities: "{{ target_lights.get('entity_id', []) }}"
+                          snapshot_entities: "{{ [target_lights.get('entity_id')] if target_lights.get('entity_id') is string else target_lights.get('entity_id', []) }}"
                       - action: light.turn_on
                         target: !input target_lights
                         data:
