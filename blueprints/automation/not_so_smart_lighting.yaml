@@ -205,6 +205,13 @@ max_exceeded: silent
 trigger:
   - platform: state
     entity_id: !input motion_sensors
+    from: "off"
+    to: "on"
+    id: motion
+  - platform: state
+    entity_id: !input motion_sensors
+    from: "on"
+    to: "off"
     id: motion
   - platform: state
     entity_id: !input manual_mode
