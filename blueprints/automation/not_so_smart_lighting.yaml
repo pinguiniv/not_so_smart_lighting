@@ -107,12 +107,13 @@ blueprint:
     warning_active:
       name: Переключатель состояния предупреждения
       description: >-
-        Необязательный помощник input_boolean. Нужен только если включено
-        предупреждение перед выключением. Если предупреждение выключено,
-        оставьте поле пустым.
-      default: ""
+        Необязательный помощник input_boolean. Выберите один только если
+        включено предупреждение перед выключением. Если предупреждение
+        выключено, оставьте список пустым.
+      default: []
       selector:
         entity:
+          multiple: true
           filter:
             - domain: input_boolean
     timeout_preset:
@@ -226,7 +227,8 @@ variables:
   transition_off_seconds: "{{ [[ ('' ~ transition_off_input) | replace(',', '.') | float(1), 0 ] | max, 60] | min }}"
   timeout_seconds: "{{ custom_timeout | int if timeout_preset == 'custom' else timeout_preset | int }}"
   target_lights: !input target_lights
-  warning_active_entity: !input warning_active
+  warning_active_entities: !input warning_active
+  warning_active_entity: "{{ warning_active_entities[0] if warning_active_entities | count > 0 else '' }}"
 
 action:
   # Восстановить сцену только если новый триггер прервал активное предупреждение.
